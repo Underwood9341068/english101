@@ -102,6 +102,7 @@ li.dsep{font:700 12px "Inter",sans-serif;color:var(--acc);padding:16px 6px 6px;b
 .gtop b{font-size:16px}.gtop .sp{flex:1}.gtop .sc{font:800 26px/1 "Inter",sans-serif;color:var(--ink)}
 .gx{border:1px solid var(--line);background:#fff;border-radius:999px;min-width:44px;min-height:40px;font-size:13.5px;padding:0 14px}
 .gbody{flex:1;display:flex;flex-direction:column;max-width:640px;width:100%;margin:0 auto;min-height:0}
+.bomb{display:flex;justify-content:center;margin:4px 0 -6px}.bomb svg{overflow:visible}.bomb.urgent .sec{animation:bpulse .5s ease-in-out infinite alternate}.bomb.urgent .stick{fill:#f0321b}@keyframes bpulse{from{opacity:1}to{opacity:.45}}.bomb.boom svg{animation:bboom .55s ease-out}.bomb.boom #bs,.bomb.safe #bs{display:none}.bomb.safe{opacity:.45}@keyframes bboom{0%{transform:scale(1)}30%{transform:scale(1.35) rotate(-6deg)}60%{transform:scale(.92) rotate(4deg)}100%{transform:scale(1)}}.slot.fill.late{color:#d8402f!important;border-color:#d8402f}
 .gk{margin:18px 0 4px;text-align:center;font-size:20px;font-weight:700;color:var(--ink)}
 .gsub{text-align:center;color:var(--mute);font-size:13px}
 .slots{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:26px 0}
@@ -315,7 +316,8 @@ function end(ok,score,sub,missed){stopAll();const k=last,title=NAME[k];window.__
   if($g('gnext'))$g('gnext').onclick=()=>{close();nx.go();window.scrollTo(0,0)};
   $g('gback').onclick=close}
 
-/* ---------- 스펠링 채우기 : 레벨 2는 첫 글자만 남기고 거의 다 가림 ---------- */
+/* ---------- 스펠링 채우기 : 레벨 2는 첫 글자만 남기고 거의 다 가림. 시간 제한: 레벨 1은 10초, 레벨 2는 5초 (다이너마이트 심지) ---------- */
+const BOMB='<div class="bomb" id="bomb" aria-live="polite"><svg viewBox="0 0 120 112" width="104" height="97" aria-hidden="true"><path id="bf" d="M60 44 C60 26 74 18 86 20 S104 12 106 4" fill="none" stroke="#8a6a3a" stroke-width="4" stroke-linecap="round"/><circle id="bs" cx="106" cy="4" r="5" fill="#ffb12b" stroke="#ff5a1f" stroke-width="2"/><rect class="stick" x="38" y="44" width="44" height="64" rx="7" fill="#d8402f"/><rect x="38" y="56" width="44" height="7" fill="#9c2a1f"/><rect x="38" y="89" width="44" height="7" fill="#9c2a1f"/><text id="bsec" class="sec" x="60" y="80" text-anchor="middle" font-size="22" font-weight="800" fill="#fff"></text></svg></div>';
 function spell(){
   const pool=shuf(window.__words()).slice(0,10);let qi=0,score=0,missed=[];
   function q(){
@@ -325,14 +327,22 @@ function spell(){
     const cand=lvl>1?li.slice(1):li;const hide=new Set(shuf(cand).slice(0,nHide));const need=[...hide].sort((a,b)=>a-b);
     const abc='abcdefghijklmnopqrstuvwxyz';const tiles=need.map(i=>ch[i].toLowerCase());
     for(let k=0;k<(lvl>1?3:2);k++)tiles.push(abc[Math.floor(Math.random()*26)]);
-    const tl=shuf(tiles);let wrong=false;const filled={};
-    frame(NAME.spell,score,'<div class="gsub">'+(qi+1)+' / '+pool.length+'</div><div class="gk">'+esc2(ko)+'</div><div class="gsub">빈칸에 들어갈 글자를 끌어다 놓거나 눌러요</div><div class="slots" id="sl">'+ch.map((c,i)=>c===' '?'<span class="slot gap"></span>':hide.has(i)?'<span class="slot blank" data-i="'+i+'"></span>':'<span class="slot fixed">'+esc2(c)+'</span>').join('')+'</div><div class="tiles" id="tl">'+tl.map((c,k)=>'<button class="tile" type="button" data-k="'+k+'">'+c+'</button>').join('')+'</div>');
+    const tl=shuf(tiles);let wrong=false,timeUp=false,solved=false;const filled={};const TL=lvl>1?5:10;
+    frame(NAME.spell,score,'<div class="gsub">'+(qi+1)+' / '+pool.length+'</div><div class="gk">'+esc2(ko)+'</div>'+BOMB+'<div class="gsub">빈칸에 들어갈 글자를 끌어다 놓거나 눌러요</div><div class="slots" id="sl">'+ch.map((c,i)=>c===' '?'<span class="slot gap"></span>':hide.has(i)?'<span class="slot blank" data-i="'+i+'"></span>':'<span class="slot fixed">'+esc2(c)+'</span>').join('')+'</div><div class="tiles" id="tl">'+tl.map((c,k)=>'<button class="tile" type="button" data-k="'+k+'">'+c+'</button>').join('')+'</div>');
     const nextBlank=()=>need.find(i=>!filled[i]);
+    // 다이너마이트 심지 카운트다운
+    const fuse=$g('bf'),spark=$g('bs'),secEl=$g('bsec'),bomb=$g('bomb');const FL=fuse.getTotalLength();fuse.style.strokeDasharray=FL+' '+FL;const t0=performance.now();
+    const tick=now=>{if(solved||timeUp)return;const f=Math.min(1,(now-t0)/(TL*1000));fuse.style.strokeDashoffset=String(FL*f);const pt=fuse.getPointAtLength(FL*(1-f));spark.setAttribute('cx',pt.x);spark.setAttribute('cy',pt.y);spark.setAttribute('r',String(4+Math.random()*2.5));
+      const left=Math.max(0,Math.ceil(TL-(now-t0)/1000));if(secEl.textContent!==String(left))secEl.textContent=left;bomb.classList.toggle('urgent',left<=3);
+      if(f>=1){boom();return}raf=requestAnimationFrame(tick)};secEl.textContent=TL;raf=requestAnimationFrame(tick);
+    function boom(){if(solved||timeUp)return;timeUp=true;bomb.classList.add('boom');secEl.textContent='펑!';beep();missed.push(pool[qi]);
+      need.forEach(i=>{if(filled[i])return;const s=G.querySelector('.slot.blank[data-i="'+i+'"]');if(s){s.textContent=ch[i];s.classList.remove('blank','next');s.classList.add('fill','late')}});
+      G.querySelectorAll('.tile').forEach(t=>t.disabled=true);sayWord(en);later(()=>{qi++;q()},1700)}
     const mark=()=>{G.querySelectorAll('.slot.blank').forEach(s=>s.classList.toggle('next',+s.dataset.i===nextBlank()))};mark();
-    function place(tile,slotI){const c=tile.textContent;if(slotI==null||filled[slotI])slotI=nextBlank();if(slotI==null)return;
+    function place(tile,slotI){if(timeUp||solved)return;const c=tile.textContent;if(slotI==null||filled[slotI])slotI=nextBlank();if(slotI==null)return;
       const s=G.querySelector('.slot.blank[data-i="'+slotI+'"]');
       if(ch[slotI].toLowerCase()===c){filled[slotI]=1;s.textContent=ch[slotI];s.classList.remove('blank','next');s.classList.add('fill');tile.classList.add('used');mark();
-        if(!nextBlank()){if(!wrong){score+=lvl>1?15:10;ding()}else missed.push(pool[qi]);$g('gsc').textContent=score;sayWord(en);later(()=>{qi++;q()},1100)}}
+        if(!nextBlank()){solved=true;cancelAnimationFrame(raf);bomb.classList.add('safe');if(!wrong){score+=lvl>1?15:10;ding()}else missed.push(pool[qi]);$g('gsc').textContent=score;sayWord(en);later(()=>{qi++;q()},1100)}}
       else{wrong=true;beep();s.classList.remove('shake');void s.offsetWidth;s.classList.add('shake');tile.classList.remove('shake');void tile.offsetWidth;tile.classList.add('shake')}}
     const tlEl=$g('tl');let drag=null;
     tlEl.onpointerdown=e=>{const t=e.target.closest('.tile');if(!t||t.classList.contains('used'))return;e.preventDefault();
@@ -348,11 +358,11 @@ function spell(){
   }
   q()}
 
-/* ---------- 단어 소나기 : 레벨 2는 더 빠르고, 뜻 두 개가 시차를 두고 같이 떨어짐 ---------- */
+/* ---------- 단어 소나기 : 레벨 1부터 뜻 두 개가 시차를 두고 같이 떨어지고, 레벨 2는 10% 더 빠르게 떨어짐 ---------- */
 // 틀리면 삐빅 + 하트 -1, 단어는 계속 떨어짐. 같은 뜻에서 두 번 틀리거나 바닥에 닿으면 정답을 보여 줌.
 // 보기는 항상 맨 먼저 떨어진(가장 아래) 뜻의 보기. 그걸 처리하면 다음 뜻의 보기로 바뀜.
 function fall(){
-  const all=window.__words();const pool=shuf(all);const MAXH=5,CONC=lvl>1?2:1,SPD=lvl>1?.78:1;
+  const all=window.__words();const pool=shuf(all);const MAXH=5,CONC=2,SPD=lvl>1?.78/1.1:.78;
   let qi=0,done=0,score=0,lives=MAXH,combo=0,missed=[],drops=[],lock=false,shownFor=null,over=false;
   frame(NAME.fall,0,'<div class="gsub"><span class="hearts" id="hp"></span> &nbsp; 바닥에 닿기 전에 맞는 영어를 눌러요</div><div class="sky'+(CONC>1?' two':'')+'" id="sky"><span class="combo" id="cb"></span><div class="ground"></div></div><div class="choices" id="chs"></div>');
   const sky=$g('sky');
@@ -370,7 +380,7 @@ function fall(){
   function finish(d,ok){d.done=true;done++;
     later(()=>{d.el.classList.add('gone');later(()=>d.el.remove(),300);drops=drops.filter(x=>x!==d);lock=false;
       if(lives<=0&&!over){over=true;return end(false,score,'하트가 다 떨어졌어요. '+done+'개까지 갔어요',missed)}
-      if(done>=pool.length&&!over){over=true;return end(true,score,lvl>1?'두 개씩 떨어지는 것까지 다 막았어요!':'DAY 단어를 끝까지 다 막았어요!',missed)}
+      if(done>=pool.length&&!over){over=true;return end(true,score,lvl>1?'더 빨라진 소나기까지 다 막았어요!':'DAY 단어를 끝까지 다 막았어요!',missed)}
       fill();showChoices()},ok?450:1500)}
   function reveal(d,landed){lock=true;combo=0;$g('cb').textContent='';
     if(landed){lives--;hearts();beep();shake(d.el)}

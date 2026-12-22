@@ -358,7 +358,7 @@ function spell(){
   }
   q()}
 
-/* ---------- 단어 소나기 : 레벨 1부터 뜻 두 개가 시차를 두고 같이 떨어지고, 레벨 2는 35% 더 빠르게 떨어짐 ---------- */
+/* ---------- 단어 소나기 : 레벨 1부터 뜻 두 개가 시차를 두고 같이 떨어지고, 레벨 2는 6초에서 시작해 마지막 단어는 4.5초로 점점 빨라짐 ---------- */
 // 틀리면 삐빅 + 하트 -1, 단어는 계속 떨어짐. 같은 뜻에서 두 번 틀리거나 바닥에 닿으면 정답을 보여 줌.
 // 보기는 항상 맨 먼저 떨어진(가장 아래) 뜻의 보기. 그걸 처리하면 다음 뜻의 보기로 바뀜.
 function fall(){
@@ -371,7 +371,7 @@ function fall(){
   let lane=0;
   function spawn(){if(qi>=pool.length)return;const w=pool[qi++];const el=document.createElement('div');el.className='drop';el.textContent=w[1];
     if(CONC>1){el.style.left=(lane?70:30)+'%';lane^=1}
-    sky.appendChild(el);const dur=lvl>1?Math.max(3510,(9500-done*150)*SPD):9500*SPD;
+    sky.appendChild(el);const dur=lvl>1?6000-1500*Math.min(1,done/Math.max(1,pool.length-1)):9500*SPD;
     drops.push({w,el,t0:performance.now(),dur,p:0,tries:0,done:false,opts:shuf([w,...shuf(all.filter(x=>x!==w)).slice(0,3)])})}
   const target=()=>drops.find(d=>!d.done);
   function showChoices(){const d=target();if(!d||d===shownFor)return;shownFor=d;

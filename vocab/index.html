@@ -371,7 +371,7 @@ function fall(){
   let lane=0;
   function spawn(){if(qi>=pool.length)return;const w=pool[qi++];const el=document.createElement('div');el.className='drop';el.textContent=w[1];
     if(CONC>1){el.style.left=(lane?70:30)+'%';lane^=1}
-    sky.appendChild(el);const dur=Math.max(4500,9500-done*150)*SPD;
+    sky.appendChild(el);const dur=Math.max(3510,(9500-done*150)*SPD);
     drops.push({w,el,t0:performance.now(),dur,p:0,tries:0,done:false,opts:shuf([w,...shuf(all.filter(x=>x!==w)).slice(0,3)])})}
   const target=()=>drops.find(d=>!d.done);
   function showChoices(){const d=target();if(!d||d===shownFor)return;shownFor=d;
